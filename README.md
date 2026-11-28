@@ -5,6 +5,7 @@ Inventory plan for 9 children-shirt SKUs, built as a university assignment.
 - **Task 1:** inventory levels, safety stock and resupply planning
 - **Task 2:** inventory value and cash flow
 - **Task 3:** freight volume consolidation: boxes, Euro pallets and freight cost per customer, daily vs weekly dispatch (dashboard page 09, standalone workbook)
+- **Task 3 extension – truck routes:** groups customers on one chartered truck (multi-drop tours from Berlin-Neukölln), optimal drop order and grouping, cost and delivery times, interactive map (dashboard page 10, workbook sheet Routes)
 
 ## Contents
 
