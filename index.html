@@ -244,6 +244,24 @@ details.more[open] summary{border-bottom:1px solid var(--line)}
 @media print{#aiBtn,#ai,#hud{display:none}}
 .spinc{transform-origin:50% 50%;animation:spin 10s linear infinite}
 
+
+/* page 11 – AI aspects */
+.atiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:6px 0 4px}
+.atile{display:block;text-decoration:none;color:var(--ink);padding:12px 14px;border:1px solid var(--line);background:rgba(8,16,24,.6)}
+.atile:hover{border-color:var(--cyan);box-shadow:var(--glow)}
+.atile .qn{font:10px var(--mono);letter-spacing:.2em;color:var(--cyan)}.atile .qq{font:500 16px var(--sans);margin:2px 0 8px}
+.atile .ae,.atile .ab{font-size:12.5px;color:var(--muted);margin-top:6px}.atile .ae span,.atile .ab span{display:block;font:9.5px var(--mono);letter-spacing:.2em;color:var(--dim)}
+.atile .ab{color:var(--ink)}.atile .ab span{color:var(--amber)}
+h3 .note{margin-left:8px}
+#stage .cols>.frame{padding-top:26px}
+.achk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:6px 0;border:1px solid var(--line);background:rgba(8,16,24,.55);cursor:pointer}
+.achk.on{border-color:var(--cyan);background:rgba(56,214,255,.07)}
+.achk input{margin-top:3px;flex:none}.achk span b{display:block;font:500 13.5px var(--sans);color:var(--ink)}
+.achk em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}.achk i{display:block;font:10px var(--mono);letter-spacing:.1em;color:var(--dim);margin-top:2px;font-style:normal}
+.meter{margin:12px 0 4px}.meter .mt{font:11px var(--mono);letter-spacing:.14em;margin-bottom:6px;color:var(--muted)}.meter .mt b{font-size:13px;margin-right:8px}
+.meter .gb{height:14px}
+.verdict{margin:12px 0;padding:10px 14px;border:1px solid;background:rgba(8,16,24,.7)}
+.verdict b{font:600 12px var(--mono);letter-spacing:.2em}.verdict p{margin:6px 0 4px;font-size:13px}.verdict i{font:10.5px var(--mono);color:var(--dim);font-style:normal}
 </style></head><body>
 <header id="top">
  <div class="bar1">
@@ -540,8 +558,9 @@ page("brief","00","Briefing","MISSION OVERVIEW",(el,P,cfg)=>{
     ["07","Can we trust the numbers?","audit",`${R.ok} of ${R.n} results identical to the recalculated Excel workbook.`],
     ["09","How much freight do we book?","freight",`Daily: ${nf(P.freight.B.t.pal)} Euro pallets in ${nf(P.freight.B.t.ships)} shipments, ${eur(P.freight.B.t.cost)}. Weekly: ${nf(P.freight.Wk.t.pal)} pallets, ${eur(P.freight.Wk.t.cost)}.`],
     ["10","Which customers can share a truck?","routes",`Optimised tours: ${(()=>{const RM=routeModel(S.cfg,P.freight,S.r||ROUTE_DEF);return RM.plans.best.tours.length+" truck tours, "+eur(RM.plans.best.cost)+" a year vs "+eur(RM.plans.group.cost)+" as pallet freight";})()}.`],
+    ["11","How can AI better productivity, ROI, reliability and ethics?","aspects","Four interactive explorers for the essay's aspects: saving split, ROI calculator, reliability safeguards, ethics screen and a staged roadmap."],
     ["08","What if stock falls under the safety line?","playbook",`${nf(inBuf)} SKU-days below the line, ${nf(total(F.map(s=>s.out.riskDays)))} of them at risk; a 7-step playbook and simulator say what to do.`]];
-  const ans=[...ans0.filter(a=>!["09","10"].includes(a[0])),...ans0.filter(a=>a[0]==="09"),...ans0.filter(a=>a[0]==="10")];
+  const ans=[...ans0.filter(a=>!["09","10","11"].includes(a[0])),...ans0.filter(a=>a[0]==="09"),...ans0.filter(a=>a[0]==="10"),...ans0.filter(a=>a[0]==="11")];
   el.innerHTML=head("00","MISSION OVERVIEW","Inventory plan 2025 at a glance",`${pass===9?"✓ All nine shirt SKUs run through 2025 without a single lost sale":"⚠ "+(9-pass)+" SKU(s) fail a check"}, and the plan needs ${eur(-f.trough)} of financing at its lowest point.`)+
   `<div id="gauges">${ring(pass/9,"SKUs passing",`${pass} / 9`,"no lost sales, closing ≥ top week, valid lot",pass===9)}${ring(sold?1-lost/sold:1,"Service level",`${nf(lost)} pcs lost`,"share of demand served",lost===0)}${ring(1-inBuf/(9*HORIZON),"Days above buffer",`${nf(9*HORIZON-inBuf)} SKU-days`,`${nf(inBuf)} SKU-days dipped into the buffer`,inBuf/(9*HORIZON)<0.25)}${ring(f.in25/(f.in25+f.ar31),"Cash collected 2025",eur(f.in25),`${eur(f.ar31)} still open 31 Dec`,true)}${ring(R.ok/R.n,"Excel match",`${R.ok} / ${R.n}`,"default settings vs workbook",R.ok===R.n)}</div>
   <h3>The fleet – click a SKU to stress-test it</h3>
@@ -1206,6 +1225,200 @@ page("routes","10","Routes","TRUCK ROUTES",(el,P,cfg)=>{
   el.querySelector("#rret").onchange = e => { R.ret = e.target.checked ? 1 : 0; redraw(); };
   el.querySelector("#rhyb").onchange = e => { R.hybrid = e.target.checked ? 1 : 0; redraw(); };
   el.querySelector("#rrst").onclick = () => { S.r = {...ROUTE_DEF}; S.rSel = -1; redraw(); };
+});
+
+
+// =====================================================================
+//  PAGE 11 – AI aspects: how the four essay aspects can be bettered
+//  Illustrative explorer for the individual essay (productivity, ROI, reliability, ethics).
+//  Freight figures come from this dashboard (pages 09–10); every other number is an adjustable assumption.
+// =====================================================================
+const ASP = {
+  aiPct: 3, hrs: 12, hrsCut: 50,
+  roi: {spend: null, save: 3, impl: 90000, run: 20000, years: 3, rate: 8, preset: "importer"},
+  rel: {on: [true, false, true, false, false, false, false], retrain: 6, drift: 0.6},
+  eth: {sw: [false, false, false], on: [true, false, false, true, false, false, false]}
+};
+const ASP_REL = [
+  ["Hybrid design: optimiser guarantees feasible plans", "ML-only consolidation often produces infeasible plans", "Cheng et al. 2025"],
+  ["Stability constraint: stay close to a reference plan", "Solvers can return very different plans for similar problems, which erodes planner trust", "Ojha et al. 2024"],
+  ["Planner approves every plan (human in the loop)", "Wrong plans reach trucks unchecked; plans nobody follows create no value", "Ojha et al. 2024"],
+  ["Conventional plan kept ready as fallback", "Single-system dependence, outages and silent model failure", "Reasoned safeguard"],
+  ["Drift monitoring and scheduled retraining", "Models degrade silently when data change over time", "Hinder et al. 2024; Alam et al. 2026"],
+  ["Data integration and data-quality checks", "Fragmented legacy systems and poor data weaken any model", "Fink et al. 2026; Cannas et al. 2024"],
+  ["Test across seasons and disruptions, not weeks", "Three test weeks do not cover seasonal change or disruption", "Cheng et al. 2025 (limitation)"]
+];
+const ASP_ETH = [
+  ["Keep driver-level data out of the planning model", "Limits surveillance and personal-data exposure", "Reasoned governance measure"],
+  ["Planner override, with documented decisions", "Keeps a human accountable and the plan contestable", "Reasoned governance measure"],
+  ["Consult employee representatives before introduction", "Awareness and union involvement in technology decisions were low", "Rani et al. 2024"],
+  ["Name one person accountable for approving plans", "A learned model cannot be the accountable party", "Reasoned governance measure"],
+  ["Make transparent which rules and data shaped a plan", "Planners and affected drivers can see why a plan looks as it does", "Reasoned governance measure"],
+  ["Train staff and clarify the new roles", "Upskilling without recognition caused frustration (South Africa)", "Rani et al. 2024"],
+  ["Legal check: EU AI Act (Annex III 4b) and GDPR", "Using a tool does not demonstrate compliance", "EU 2024/1689"]
+];
+
+page("aspects","11","AI aspects","AI EVALUATION",(el,P,cfg)=>{
+  const FR=P.freight, dly=FR.B.t, wk=FR.Wk.t;
+  if(ASP.roi.spend===null) ASP.roi.spend=Math.round(wk.cost/1000)*1000;
+  const chk=(arr,grp,i)=>`<label class="achk"><input type="checkbox" data-g="${grp}" data-i="${i}" ${arr[i]?"checked":""}><span><b>${arr[i][0]}</b></span></label>`;
+  const list=(items,grp,state)=>items.map((it,i)=>`<label class="achk${state[i]?" on":""}"><input type="checkbox" data-g="${grp}" data-i="${i}" ${state[i]?"checked":""}><span><b>${it[0]}</b><em>Addresses: ${it[1]}</em><i>${it[2]}</i></span></label>`).join("");
+  const tile=(n,id,t,ev,bt)=>`<a class="atile" href="#aspects" data-go="${id}"><div class="qn">ASPECT ${n}</div><div class="qq">${t}</div><div class="ae"><span>EVIDENCE</span>${ev}</div><div class="ab"><span>BETTER BY</span>${bt}</div></a>`;
+  el.innerHTML=head("11","AI EVALUATION","How can AI bring more productivity, ROI, reliability and ethics to freight consolidation?",
+    `The essay's answer is <b>conditional</b>: AI helps most with speed, stability and recurring patterns, but its gain beyond a strong optimisation baseline is smaller than headline figures. Use the four explorers below to see which levers make each aspect better. <span class="note">Illustrative own work, not evidence: freight numbers come from pages 09–10, every other value is an adjustable assumption.</span>`)+
+  `<div class="atiles">
+    ${tile(1,"a-prod","Productivity improvement","≈50% cost cut vs no consolidation; 3–9× a simple heuristic (offline tests)","consolidating first, hybrid ML + optimiser, mining recurring lanes, measuring planner hours")}
+    ${tile(2,"a-roi","Return on investment","Only 13% of 30 firms report measurable financial impact; no independent ROI found","larger freight base, lower fixed cost, staged pilot, tracking the real baseline")}
+    ${tile(3,"a-rel","Reliability","Reliability comes from hybrid design, monitoring and people, not model accuracy","feasibility guard, stability, fallback, drift retraining, data quality")}
+    ${tile(4,"a-eth","Ethics","Low risk for a shipment planner, rises when plans allocate or evaluate drivers","separating planning from driver data, override, consultation, legal check")}
+  </div>
+
+  <h3 id="a-prod">1 · Productivity improvement <span class="note">Where does the saving come from?</span></h3>
+  <div class="cols">
+   <div class="frame" data-tag="SAVING SPLIT"><p class="lead">Baseline numbers are this dashboard's Task 3 freight cost at the slide rates. Most of the saving comes from <b>consolidating at all</b> (daily to weekly dispatch). The AI-specific part is only the margin over a strong consolidation baseline, so set it yourself.</p>
+    <div class="sim">
+     <label>Extra saving from AI over optimised consolidation <input type="range" id="apAi" min="0" max="10" step="0.5" value="${ASP.aiPct}"><b id="apAiV"></b></label>
+     <label>Planner hours per week, manual planning <input type="range" id="apH" min="2" max="40" step="1" value="${ASP.hrs}"><b id="apHV"></b></label>
+     <label>Planning time saved by AI proposal + review <input type="range" id="apHc" min="0" max="90" step="5" value="${ASP.hrsCut}"><b id="apHcV"></b></label>
+    </div>
+    <div id="apOut"></div></div>
+   <div class="frame" data-tag="IMPROVEMENT ACTIONS"><div class="steps">
+     <div class="step"><div class="sn">1<em>FIRST</em></div><div><div class="sq">Consolidate before you add AI</div><div class="sa">The biggest saving is bundling itself (here ${pc(1-wk.cost/dly.cost)} cheaper weekly than daily). Digitalise orders, then apply rules.</div></div></div>
+     <div class="step"><div class="sn">2<em>BASELINE</em></div><div><div class="sq">Benchmark against optimisation, not against nothing</div><div class="sa">Judge any AI claim against a mixed-integer or heuristic baseline. Report the baseline next to every percentage.</div></div></div>
+     <div class="step hot"><div class="sn">3<em>AI</em></div><div><div class="sq">Use ML where it is genuinely better</div><div class="sa">A hybrid proposes consolidation plans fast and an optimiser keeps them feasible (about 10× faster at the same objective in Ojha et al. 2024). Mine recurring lanes for proactive planning.</div></div></div>
+     <div class="step"><div class="sn">4<em>MEASURE</em></div><div><div class="sq">Record planner hours</div><div class="sa">No study measured planner time. Log hours before and after the pilot to turn the slider above into evidence.</div></div></div>
+   </div></div>
+  </div>
+
+  <h3 id="a-roi">2 · Return on investment <span class="note">When does the AI project pay back?</span></h3>
+  <div class="cols">
+   <div class="frame" data-tag="ROI CALCULATOR">
+    <div class="jump"><span>Preset</span><span class="seg" id="arPre"><button data-p="importer" class="${ASP.roi.preset==="importer"?"on":""}">Course importer</button><button data-p="large" class="${ASP.roi.preset==="large"?"on":""}">Large network</button></span><span class="note">changes spend and fixed cost</span></div>
+    <div class="sim">
+     <label>Annual freight spend <input type="range" id="arS" min="100000" max="100000000" step="100000" value="${ASP.roi.spend}"><b id="arSV"></b></label>
+     <label>Saving from AI, share of spend <input type="range" id="arP" min="0" max="10" step="0.5" value="${ASP.roi.save}"><b id="arPV"></b></label>
+     <label>One-off cost: integration, build, training <input type="range" id="arI" min="10000" max="5000000" step="10000" value="${ASP.roi.impl}"><b id="arIV"></b></label>
+     <label>Yearly cost: licences, monitoring, retraining <input type="range" id="arR" min="0" max="1500000" step="5000" value="${ASP.roi.run}"><b id="arRV"></b></label>
+     <label>Horizon <input type="range" id="arY" min="1" max="7" step="1" value="${ASP.roi.years}"><b id="arYV"></b></label>
+     <label>Discount rate <input type="range" id="arD" min="0" max="15" step="1" value="${ASP.roi.rate}"><b id="arDV"></b></label>
+    </div>
+    <div id="arOut"></div></div>
+   <div class="frame" data-tag="HOW TO BETTER ROI">
+    <div id="arSens"></div>
+    <div class="steps">
+     <div class="step"><div class="sn">1<em>BASE</em></div><div><div class="sq">Grow the freight base</div><div class="sa">Savings scale with spend, fixed costs do not. Higher shipment density (more customers per lane) is the strongest lever.</div></div></div>
+     <div class="step"><div class="sn">2<em>COST</em></div><div><div class="sq">Cut and stage the fixed cost</div><div class="sa">Integrate data first (needed anyway), buy before you build, and start with a pilot lane.</div></div></div>
+     <div class="step"><div class="sn">3<em>PROOF</em></div><div><div class="sq">Measure the real baseline</div><div class="sa">Track cost per pallet before and after. Without it, only 13% of firms could show financial impact.</div></div></div>
+    </div>
+    <details class="more" open><summary>Reference case: UPS ORION (company-reported, optimisation, not ML)</summary><div id="arOrion" class="lead" style="padding:8px 12px"></div></details>
+   </div>
+  </div>
+
+  <h3 id="a-rel">3 · Reliability <span class="note">Which safeguards make AI plans dependable?</span></h3>
+  <div class="cols">
+   <div class="frame" data-tag="SAFEGUARDS">
+    <p class="lead">Tick the safeguards you would put around an AI consolidation planner. Each one targets a documented failure mode.</p>
+    ${list(ASP_REL,"rel",ASP.rel.on)}
+    <div id="alOut"></div></div>
+   <div class="frame" data-tag="DRIFT · ILLUSTRATIVE"><p class="lead">Models drift as demand and lanes change. This curve is a <b>made-up illustration</b> of plan quality loss between retrainings: the sources describe drift but report no freight numbers.</p>
+    <div class="sim">
+     <label>Retrain every <span class="seg" id="alRt">${[[0,"Never"],[12,"12 mo"],[6,"6 mo"],[3,"3 mo"],[1,"1 mo"]].map(([v,t])=>`<button data-v="${v}" class="${ASP.rel.retrain===v?"on":""}">${t}</button>`).join("")}</span></label>
+     <label>Drift speed <input type="range" id="alD" min="0.2" max="1.5" step="0.1" value="${ASP.rel.drift}"><b id="alDV"></b></label>
+    </div>
+    <div id="alChart"></div></div>
+  </div>
+
+  <h3 id="a-eth">4 · Ethics <span class="note">Is the planner a tool or a monitor?</span></h3>
+  <div class="cols">
+   <div class="frame" data-tag="RISK SCREEN"><p class="lead">A pure shipment planner has little personal-data risk. Ethics changes when the plan touches individual drivers. Answer for your deployment:</p>
+    <label class="achk"><input type="checkbox" data-g="sw" data-i="0" ${ASP.eth.sw[0]?"checked":""}><span><b>Plans allocate tasks or routes to named drivers</b><em>Task allocation based on individual behaviour or traits</em></span></label>
+    <label class="achk"><input type="checkbox" data-g="sw" data-i="1" ${ASP.eth.sw[1]?"checked":""}><span><b>Tool monitors or scores driver performance or behaviour</b><em>Performance and behaviour evaluation</em></span></label>
+    <label class="achk"><input type="checkbox" data-g="sw" data-i="2" ${ASP.eth.sw[2]?"checked":""}><span><b>Driver-level personal data feeds the model</b><em>Location, speed, breaks, identity</em></span></label>
+    <div id="aeScreen"></div>
+    <div class="ros"><div class="ro" style="--w:77%"><div class="rl">Shipments avoided by weekly dispatch<span class="rn">Task 3 · fewer trips, lower emissions (not quantified here)</span></div><div class="rv">${nf(dly.ships-wk.ships)}</div></div></div></div>
+   <div class="frame" data-tag="GOVERNANCE CHECKLIST"><p class="lead">Measures that make AI-supported planning more ethical. Progress counts how many are in place.</p>
+    ${list(ASP_ETH,"eth",ASP.eth.on)}
+    <div id="aeOut"></div></div>
+  </div>
+
+  <h3>Improvement roadmap for a mid-sized importer <span class="note">Staged approach from the essay's conclusion</span></h3>
+  <div class="lvls" style="grid-template-columns:repeat(4,1fr)">
+   <div style="border-color:#38d6ff"><b style="color:#38d6ff">STAGE 1 · DATA</b><span>Integrate ERP and transport data; apply rule-based consolidation (pages 09–10)</span><i>Productivity and reliability foundation</i></div>
+   <div style="border-color:#6ee7a8"><b style="color:#6ee7a8">STAGE 2 · OPTIMISE</b><span>Add a solver baseline; measure cost per pallet and planner hours</span><i>Creates the proof for ROI</i></div>
+   <div style="border-color:#ffb03b"><b style="color:#ffb03b">STAGE 3 · PILOT ML</b><span>Pilot ML only where recurring consolidation patterns appear</span><i>AI-specific gain, judged against stage 2</i></div>
+   <div style="border-color:#e070ff"><b style="color:#e070ff">STAGE 4 · GOVERN</b><span>Monitor drift, keep override and consult staff before scaling</span><i>Reliability and ethics over time</i></div>
+  </div>
+  <details class="more"><summary>Sources used on this page (from the essay)</summary><div class="lead" style="padding:8px 12px">Cheng et al. (2025) SPOT, arXiv 2504.09680 · Ojha et al. (2024), arXiv 2307.04050 · Holland et al. (2017) UPS ORION, <i>Interfaces</i> 47(1) · Fink et al. (2026) BCG · Rani et al. (2024) JRC136063 · Hinder et al. (2024) · Alam et al. (2026) · Cannas et al. (2024) · Shahzadi et al. (2024) · Regulation (EU) 2024/1689 · Rolnick et al. (2019) · Bengio et al. (2021). Full references are in the essay. Sliders and percentages on this page are assumptions for exploration, not findings, and the ethics screen is not legal advice.</div></details>`;
+
+  // ---------- helpers ----------
+  const $=s=>el.querySelector(s);
+  const mEur=v=>Math.abs(v)>=1e6?(v<0?"−":"")+"€"+(Math.abs(v)/1e6).toFixed(2)+"m":eur(v);
+  const ro=(l,v,n,fill,warn)=>`<div class="ro${warn?" warn":""}" style="--w:${Math.round(Math.max(0,Math.min(1,fill))*100)}%"><div class="rl">${l}${n?`<span class="rn">${n}</span>`:""}</div><div class="rv">${v}</div></div>`;
+
+  // 1 productivity
+  function prod(){
+    const A=dly.cost, B=wk.cost, C=B*(1-ASP.aiPct/100), save=A-C, aiSave=B-C, mx=A;
+    $("#apAiV").textContent=ASP.aiPct+"%"; $("#apHV").textContent=ASP.hrs+" h"; $("#apHcV").textContent=ASP.hrsCut+"%";
+    const bar=(y,w,color,lab,val)=>`<rect x="150" y="${y}" width="${Math.max(2,w/mx*520)}" height="30" fill="${color}" opacity=".85"/><text class="ax" x="144" y="${y+20}" text-anchor="end">${lab}</text><text class="lbl" x="${156+w/mx*520}" y="${y+20}">${val}</text>`;
+    $("#apOut").innerHTML=`<svg class="chart" viewBox="0 0 800 170" role="img" aria-label="Freight cost by approach">
+      ${bar(8,A,"#4d6679","No consolidation",mEur(A))}${bar(52,B,"#38d6ff","Consolidated",mEur(B))}${bar(96,C,"#e070ff","+ AI margin",mEur(C))}
+      <text class="cr" x="150" y="150">TASK 3 FREIGHT COST AT SLIDE RATES · AI MARGIN IS AN ASSUMPTION</text></svg>
+      <div class="ros">${ro("Saving from consolidating",mEur(A-B),pc((A-B)/A)+" of daily cost",(A-B)/A)}${ro("Saving from AI margin",mEur(aiSave),"on top of consolidation",aiSave/A,true)}
+      ${ro("AI share of total saving",save>0?pc(aiSave/save):"–","the rest is consolidation itself",save>0?aiSave/save:0,true)}${ro("Planner time per week",(ASP.hrs*(1-ASP.hrsCut/100)).toFixed(1)+" h","from "+ASP.hrs+" h (assumed)",1-ASP.hrsCut/100)}</div>`;
+  }
+  // 2 ROI
+  function roi(){
+    const R=ASP.roi, ben=R.spend*R.save/100, net=ben-R.run, pay=net>0?R.impl/net:null, r1=(net-R.impl)/R.impl, rt=R.rate/100;
+    let npv=-R.impl; for(let t=1;t<=R.years;t++) npv+=net/Math.pow(1+rt,t);
+    const be=(R.run+R.impl/R.years)/R.spend*100;
+    $("#arSV").textContent=mEur(R.spend); $("#arPV").textContent=R.save+"%"; $("#arIV").textContent=mEur(R.impl); $("#arRV").textContent=mEur(R.run); $("#arYV").textContent=R.years+" yr"; $("#arDV").textContent=R.rate+"%";
+    const pts=Array.from({length:R.years+1},(_,t)=>-R.impl+net*t), lo=Math.min(0,...pts), hi=Math.max(0,...pts), rg=(hi-lo)||1;
+    const X=t=>60+t/R.years*700, Y=v=>150-(v-lo)/rg*130;
+    $("#arOut").innerHTML=`<div class="ros">${ro("Net benefit per year",mEur(net),"saving − yearly cost",net>0?.6:.05,net<=0)}${ro("Payback",pay?pay.toFixed(1)+" yr":"never","investment ÷ net benefit",pay?Math.min(1,3/(pay+1)):.03,!pay||pay>R.years)}
+      ${ro("First-year ROI",(r1*100).toFixed(0)+"%","(net benefit − investment) ÷ investment",Math.max(0,Math.min(1,.4+r1/2)),r1<0)}${ro("NPV over "+R.years+" yr",mEur(npv),"at "+R.rate+"% discount rate",npv>0?.7:.05,npv<=0)}
+      ${ro("Break-even saving",be.toFixed(1)+"%","of spend needed to cover all costs",Math.min(1,be/10),be>R.save)}</div>
+      <svg class="chart" viewBox="0 0 800 190" role="img" aria-label="Cumulative net cash"><line x1="60" x2="760" y1="${Y(0)}" y2="${Y(0)}" stroke="#4d6679" stroke-dasharray="4 4"/>
+      <path d="${pts.map((v,t)=>(t?"L":"M")+X(t)+","+Y(v)).join("")}" fill="none" stroke="${npv>0?"#38d6ff":"#ffb03b"}" stroke-width="2.5"/>
+      ${pts.map((v,t)=>`<circle cx="${X(t)}" cy="${Y(v)}" r="4" fill="#05080d" stroke="#38d6ff" stroke-width="2"/><text class="ax" x="${X(t)}" y="180" text-anchor="middle">Y${t}</text>`).join("")}
+      <text class="cr" x="60" y="12">CUMULATIVE NET CASH (UNDISCOUNTED) · ${mEur(lo)} TO ${mEur(hi)}</text></svg>`;
+    const rows=[1,2,3,5,8].map(s=>`<tr><td class="k">${s}%</td>${[0.5,1,2].map(m=>{const n2=R.spend*s/100-R.run, p2=n2>0?R.impl*m/n2:null; return `<td class="n ${p2&&p2<=3?"cok":p2?"":"cbad"}">${p2?p2.toFixed(1)+" yr":"never"}</td>`;}).join("")}</tr>`).join("");
+    $("#arSens").innerHTML=`<div class="gridwrap"><table><thead><tr><th>AI saving</th><th>one-off ×0.5</th><th>as set</th><th>one-off ×2</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note" style="margin:6px 0 10px">Payback by saving share and one-off cost, at your spend and yearly cost.</p>`;
+    const L=[295,300,400]; $("#arOrion").innerHTML=`Cost &gt; $${L[0]}m, expected saving $300–400m a year. Payback ≈ <b>${(L[0]/L[2]).toFixed(2)}–${(L[0]/L[1]).toFixed(2)} years</b>, first-year ROI ≈ <b>${((L[1]-L[0])/L[0]*100).toFixed(1)}%–${((L[2]-L[0])/L[0]*100).toFixed(1)}%</b>. Optimistic (running cost and discounting excluded, savings expected not measured). It shows scale effects, not that AI pays off.`;
+  }
+  // 3 reliability
+  function rel(){
+    const n=ASP.rel.on.filter(Boolean).length, lvl=n<=2?["FRAGILE","#ffb03b"]:n<=5?["CONDITIONAL","#38d6ff"]:["ROBUST BY DESIGN","#6ee7a8"];
+    $("#alOut").innerHTML=`<div class="meter"><div class="mt"><b style="color:${lvl[1]}">${lvl[0]}</b> <span>${n} of 7 safeguards in place</span></div><div class="gb"><b style="width:${n/7*100}%;background:${lvl[1]}"></b></div></div>`;
+    $("#alDV").textContent=ASP.rel.drift.toFixed(1)+" pts/mo";
+    const iv=ASP.rel.retrain, d=ASP.rel.drift, pts=[]; let sum=0;
+    for(let m=0;m<=12;m+=0.5){ const age=iv?(m%iv):m; const e=1+d*age; pts.push([m,e]); if(m<12) sum+=e*0.5; }
+    const mx=Math.max(...pts.map(p=>p[1]),4), X=m=>50+m/12*700, Y=v=>150-v/mx*130;
+    $("#alChart").innerHTML=`<svg class="chart" viewBox="0 0 800 190" role="img" aria-label="Illustrative plan quality loss"><path d="${pts.map((p,i)=>(i?"L":"M")+X(p[0])+","+Y(p[1])).join("")}" fill="none" stroke="#e070ff" stroke-width="2"/>
+      ${[0,3,6,9,12].map(m=>`<text class="ax" x="${X(m)}" y="178" text-anchor="middle">M${m}</text>`).join("")}<text class="cr" x="50" y="12">EXCESS COST VS BEST PLAN (% POINTS, ILLUSTRATIVE)</text></svg>
+      <div class="ros">${ro("Average excess over 12 months",(sum/12).toFixed(1)+" pts","illustrative, not measured",(sum/12)/mx,iv===0||iv>6)}${ro("Retraining","every "+(iv||"∞")+(iv?" mo":""),"sources: manual, every 3–6 months",iv?Math.min(1,3/iv/3):.05,!iv)}</div>`;
+  }
+  // 4 ethics
+  function eth(){
+    const s=ASP.eth.sw; let t,c,x;
+    if(s[0]||s[1]){ c="#ffb03b"; t="POTENTIALLY HIGH-RISK"; x="Annex III point 4(b) of the EU AI Act lists systems that allocate work based on individual behaviour or traits, or that monitor and evaluate performance, in employment. Get a legal assessment before use."; }
+    else if(s[2]){ c="#e070ff"; t="PERSONAL-DATA DUTIES"; x="Driver-level data triggers GDPR duties and monitoring concerns even if the plan itself is not high-risk. Prefer keeping it out of the model."; }
+    else { c="#6ee7a8"; t="LOW DIRECT RISK"; x="Shipment data only: Annex III is not obviously triggered. Risk grows if the plan later feeds driver scheduling or evaluation."; }
+    $("#aeScreen").innerHTML=`<div class="verdict" style="border-color:${c}"><b style="color:${c}">${t}</b><p>${x}</p><i>Screening aid based on the essay, not legal advice.</i></div>`;
+    const n=ASP.eth.on.filter(Boolean).length;
+    $("#aeOut").innerHTML=`<div class="meter"><div class="mt"><b style="color:${n>=6?"#6ee7a8":n>=3?"#38d6ff":"#ffb03b"}">${n>=6?"WELL GOVERNED":n>=3?"PARTLY GOVERNED":"THIN GOVERNANCE"}</b> <span>${n} of 7 measures in place</span></div><div class="gb"><b style="width:${n/7*100}%;background:${n>=6?"#6ee7a8":n>=3?"#38d6ff":"#ffb03b"}"></b></div></div>`;
+  }
+  const all=()=>{prod();roi();rel();eth();};
+
+  // ---------- events ----------
+  const num=(id,fn)=>{ const e=$(id); e.oninput=()=>{ fn(+e.value); all(); }; };
+  num("#apAi",v=>ASP.aiPct=v); num("#apH",v=>ASP.hrs=v); num("#apHc",v=>ASP.hrsCut=v);
+  num("#arS",v=>ASP.roi.spend=v); num("#arP",v=>ASP.roi.save=v); num("#arI",v=>ASP.roi.impl=v); num("#arR",v=>ASP.roi.run=v); num("#arY",v=>ASP.roi.years=v); num("#arD",v=>ASP.roi.rate=v);
+  num("#alD",v=>ASP.rel.drift=v);
+  el.querySelectorAll("#arPre button").forEach(b=>b.onclick=()=>{ const l=b.dataset.p==="large"; Object.assign(ASP.roi,{preset:b.dataset.p,spend:l?Math.round(wk.cost*20/1e5)*1e5:Math.round(wk.cost/1000)*1000,impl:l?1500000:90000,run:l?400000:20000,save:l?2:3}); draw(); });
+  el.querySelectorAll("#alRt button").forEach(b=>b.onclick=()=>{ ASP.rel.retrain=+b.dataset.v; el.querySelectorAll("#alRt button").forEach(x=>x.classList.toggle("on",x===b)); all(); });
+  el.querySelectorAll(".achk input").forEach(i=>i.onchange=()=>{ const g=i.dataset.g,k=+i.dataset.i; (g==="rel"?ASP.rel.on:g==="eth"?ASP.eth.on:ASP.eth.sw)[k]=i.checked; i.closest(".achk").classList.toggle("on",i.checked); all(); });
+  el.querySelectorAll(".atile").forEach(a=>a.onclick=e=>{ e.preventDefault(); document.getElementById(a.dataset.go).scrollIntoView({behavior:"smooth",block:"start"}); });
+  all();
 });
 
 let CHART_UID=0;
